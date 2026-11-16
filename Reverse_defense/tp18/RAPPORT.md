@@ -262,10 +262,17 @@ Ajout demandé par le bonus — **validation de longueur explicite** : si `fgets
 `securise.c` compilé avec `gcc` (`w64devkit`, GCC 16.2.0) via `gcc -m32
 securise.c -o securise_test.exe`, sans erreur ni warning. Le binaire produit
 est un PE32 **Intel 80386 (32 bits)**, même architecture que les binaires
-fournis par le prof (`vulnerable.exe` / `securise.exe`). Exécuté avec une
-entrée de plus de 63 caractères :
+fournis par le prof (`vulnerable.exe` / `securise.exe`).
 
-![Message « entree trop longue » obtenu en exécutant le vrai binaire compilé](captures/bonus-trop-long.png)
+Sur une entrée **nominale**, le binaire 32 bits livré se comporte
+normalement (`Code recu : test`, puis `Fin normale du programme.`) :
+
+![Binaire 32 bits livré, entrée nominale](captures/securise-test32-nominal.png)
+
+Et sur une entrée de **plus de 63 caractères**, la validation de longueur du
+bonus se déclenche :
+
+![Message « entree trop longue » obtenu en exécutant le binaire compilé](captures/bonus-trop-long.png)
 
 Code de la fonction durcie :
 
