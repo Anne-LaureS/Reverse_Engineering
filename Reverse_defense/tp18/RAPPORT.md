@@ -258,10 +258,13 @@ En relisant `tp/securise.c` instruction par instruction (pas juste les deux TODO
 
 Ajout demandé par le bonus — **validation de longueur explicite** : si `fgets` n'a trouvé aucune fin de ligne alors que le tampon est totalement rempli, l'entrée dépassait `sizeof(buf)` et a été tronquée silencieusement. On le détecte, on vide le reste de la ligne dans `stdin` (pour ne pas polluer une lecture suivante), et on affiche un message d'erreur clair :
 
-**Vérifié sur le binaire compilé** (livrable demandé) : `securise.c` compilé
-avec `gcc` (`w64devkit`, GCC 16.2.0) via `gcc securise.c -o
-securise_test.exe`, sans erreur ni warning, puis exécuté avec une entrée de
-plus de 63 caractères :
+**Vérifié sur le binaire compilé** (livrable `tp/securise_test.exe`) :
+`securise.c` compilé avec `gcc` (`w64devkit`, GCC 16.2.0) via `gcc
+securise.c -o securise_test.exe`, sans erreur ni warning. Le binaire produit
+est un PE32+ **x86-64** — c'est notre compilation du source corrigé, dont
+l'architecture (64 bits) n'a pas à correspondre à celle des binaires fournis
+par le prof (32 bits), le durcissement étant indépendant de l'architecture.
+Exécuté avec une entrée de plus de 63 caractères :
 
 ![Message « entree trop longue » obtenu en exécutant le vrai binaire compilé](captures/bonus-trop-long.png)
 
