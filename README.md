@@ -49,7 +49,7 @@ Reverse_Engineering/
 │   ├── tp13/                      # x64dbg attaché à un process actif, vérification XOR à clé glissante
 │   └── tp14/                      # Buffer overflow 32 bits — ret2win (x32dbg + payload.py)
 │
-└── Reverse_defense/               # Même VM Windows, suite (Jour 4) — protections, anti-debug, code sécurisé (TP15, TP16, TP18 — TP17 à venir)
+└── Reverse_defense/               # Même VM Windows, suite (Jour 4) — protections, anti-debug, code sécurisé (TP15, TP16, TP18)
     ├── outils/                    # motif.py + payload.py : refabriquer une charge ret2win pour TP15/TP18
     ├── tp15/                      # Effet réel des protections (ASLR, canari, DEP) face au ret2win du Jour 3
     ├── tp16/                      # Anti-debug enchaîné (PEB + CheckRemoteDebuggerPresent), patch x64dbg
