@@ -31,10 +31,13 @@ Correction à la source du programme vulnérable des jours précédents, par deu
 
    Crash observé **sous x32dbg** (débogage JIT, interception automatique
    de l'exception), `EIP = 41366441` :
+
    ![Crash intercepté par x32dbg, EIP = 41366441](captures/x32dbg-crash-eip.png)
 
    `motif.py find` sur cette valeur redonne le décalage :
+
    ![python motif.py find 0x41366441 → 108](captures/motif-find-108.png)
+
    → **108**, re-mesuré nous-mêmes (pas seulement recopié depuis
    `outils/README.md`, qui donnait la même valeur en exemple).
 3. Fabriquer la charge (`outils/payload.py`, `OFFSET=108`, adresse de `win()`), l'envoyer aux deux binaires.
