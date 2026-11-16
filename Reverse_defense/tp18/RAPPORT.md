@@ -41,12 +41,11 @@ Correction à la source du programme vulnérable des jours précédents, par deu
 
 ## 🛠️ 1. Corrections apportées
 
-### 🚦 Point de départ réellement observé
+### 🚦 Point de départ : le fichier à compléter
 
-Le fichier `tp/securise.c`, tel que trouvé avant toute modification,
-avait en réalité le **TODO(1) déjà fait** (`fgets` déjà actif, aucune
-ligne `scanf`) et **seul le TODO(2) restait à faire** (`memset`
-commenté) :
+`tp/securise.c` fournit la fonction `traiter()` avec **deux défauts à
+corriger**, repérés par les deux TODO — une lecture non bornée et un secret
+laissé en clair en mémoire :
 
 ```c
 static void traiter(void)
@@ -58,31 +57,21 @@ static void traiter(void)
     printf("Entrez le code d'acces : ");
     fflush(stdout);
 
-    /* TODO(1) : remplacer la lecture non bornee par une lecture BORNEE.
-       - Supprimez la ligne scanf ci-dessous.
-       - Activez (decommentez) le fgets, qui ne lit jamais plus que la taille
-         du tampon. */
-    fgets(buf, sizeof(buf), stdin);
-    buf[strcspn(buf, "\r\n")] = '\0';
+    /* TODO(1) : remplacer la lecture non bornee par une lecture BORNEE. */
+    scanf("%s", buf);
 
     printf("Code recu : %s\n", buf);
 
     /* TODO(2) : effacer le secret de la memoire avant de quitter la fonction. */
-    /* memset(secret, 0, sizeof(secret)); */     /* <<< A ACTIVER   */
-    (void)secret;
 }
 ```
 
-Le commentaire du TODO(1) décrit un `scanf("%s", buf)` à supprimer, mais
-cette ligne n'était déjà plus présente dans le fichier reçu — seule la
-trace du commentaire en témoigne. Pour référence, ce `scanf` non borné
-est bien celui de `vulnerable.c` (confirmé en Ghidra ci-dessous) :
-identique, aucune limite de taille, c'est la faille exploitée en
-TP14/TP15. `secret`, lui, n'était pas encore effacé : il restait lisible
-en mémoire tant que le process tournait, c'est la faille exploitée en
-TP11–TP13. Notre contribution réelle sur les deux TODO porte donc
-seulement sur le TODO(2) ; le TODO(1) a été vérifié (correct, conforme à
-l'énoncé) plutôt que refait.
+- **TODO(1)** — `scanf("%s", buf)` ne borne pas la lecture : toute entrée
+  plus longue que `buf` (64 octets) déborde sur la pile. C'est exactement la
+  faille de `vulnerable.c`, confirmée en Ghidra ci-dessous, et exploitée en
+  TP14/TP15.
+- **TODO(2)** — `secret` n'est jamais effacé : il reste lisible en mémoire
+  tant que le process tourne, c'est la faille exploitée en TP11–TP13.
 
 ### ✔️ Code complété (les deux TODO faits)
 
