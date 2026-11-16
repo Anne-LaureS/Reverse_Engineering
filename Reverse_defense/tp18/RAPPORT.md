@@ -12,6 +12,13 @@ avec la même charge, et `tp\securise.c` à compléter.
 
 Correction à la source du programme vulnérable des jours précédents, par deux changements ciblés dans `tp/securise.c` : lecture bornée (`fgets` au lieu de `scanf("%s", ...)`) et effacement du secret en mémoire (`memset`) avant la fin de la fonction. Vérification en rejouant le ret2win contre `vulnerable.exe` (marche) et `securise.exe` (ne marche plus).
 
+**Livrables** (consignes individuelles) :
+
+- le fichier `tp/securise.c` corrigé (les deux TODO **et** le bonus, devenu obligatoire) ;
+- le binaire compilé `tp/securise_test.exe` ;
+- l'explication de l'exploitation de la version non corrigée et de la raison pour laquelle la version corrigée la bloque (section 2) ;
+- un rappel d'ASLR, DEP et canaris de pile, avec leurs avantages/inconvénients face à une simple correction du code (section 4).
+
 ## 🧭 Méthode
 
 1. Compléter `tp/securise.c` (fait, voir ci-dessous).
@@ -131,26 +138,54 @@ identique à `securise.c`. Canari de pile actif
 
 **Point relevé en vérifiant l'assembleur (pas juste la source) :** dans le binaire compilé `securise.exe`, le `memset(secret, ...)` n'est exécuté que **si `fgets` a réussi** (`if (iVar2 != 0) { ...; memset(...); }`). Si `fgets` échoue (EOF, flux fermé), le secret n'est jamais effacé. Ce n'est pas un des deux TODO demandés par l'énoncé — `securise.exe` est fourni tel quel, pas recompilé par nous — mais c'est une limite réelle de cette correction, corrigée dans notre propre `tp/securise.c` (voir Bonus ci-dessous).
 
-## ✅ 2. Vérification : même charge, deux résultats
+## ✅ 2. Exploiter la version non corrigée, et pourquoi la corrigée bloque
 
-Charge fabriquée avec `outils/payload.py` (`OFFSET = 108`, `WIN_ADDR = 0x00401648`), envoyée telle quelle aux deux binaires :
+### 💣 Comment on exploite `vulnerable.exe` (ret2win)
+
+`vulnerable.exe` lit l'entrée avec `scanf("%s", buf)` : **aucune borne de
+taille**. Le tampon `buf` fait 64 octets, mais `scanf` écrit autant d'octets
+que l'entrée en contient, débordant sur la pile. En écrivant assez loin, on
+écrase l'**adresse de retour** de `traiter()`. L'exploitation, étape par
+étape :
+
+1. **Mesurer le décalage** jusqu'à l'adresse de retour : motif cyclique
+   envoyé sous x32dbg, `EIP = 41366441`, puis `motif.py find` → **108
+   octets** (voir Méthode).
+2. **Fabriquer la charge** : 108 octets de remplissage, suivis de l'adresse
+   de `win()` (`0x00401648`, lue en Ghidra) en petit-boutiste — c'est ce que
+   produit `payload.py` (`OFFSET = 108`, `WIN_ADDR = 0x00401648`).
+3. **Envoyer la charge** : à la fin de `traiter()`, l'instruction `ret`
+   dépile l'adresse de retour corrompue et saute dans `win()`, une fonction
+   que le programme n'appelle jamais normalement — elle affiche le drapeau.
 
 ```powershell
 python payload.py > payload.bin
 type ..\outils\payload.bin | .\vulnerable.exe
-type ..\outils\payload.bin | .\securise.exe
 ```
 
 ![vulnerable.exe : ret2win réussi](captures/vulnerable-ok.png)
 
 `vulnerable.exe` : le flux saute bien vers `win()` — `">>> Execution detournee vers win()."` puis `">>> Drapeau : TP18{code_a_durcir}"`.
 
+### 🛡️ Pourquoi la version corrigée bloque cette attaque
+
+`securise.exe` lit avec `fgets(buf, sizeof(buf), stdin)` : la lecture est
+**bornée** à 64 octets, `fgets` n'écrit jamais au-delà du tampon. Le
+débordement n'a donc pas lieu, l'adresse de retour n'est jamais atteinte, et
+la **même** charge est simplement tronquée — sans aucun détournement.
+
+```powershell
+type ..\outils\payload.bin | .\securise.exe
+```
+
 ![securise.exe : ret2win bloqué](captures/securise-bloque.png)
 
-`securise.exe` : la **même** charge est simplement tronquée par `fgets`
+`securise.exe` : la même charge est tronquée par `fgets`
 (`"Code recu : AAAAAAAA..."`, coupée à la taille du tampon) et le
 programme termine normalement (`"Fin normale du programme."`) — `win()`
-n'est jamais atteint.
+n'est jamais atteint. (Le second défaut, le secret en clair, est traité par
+le `memset` : il n'apparaît plus en mémoire après la fonction — cf. le
+tableau ci-dessous.)
 
 ## 📊 3. Tableau correction → attaque neutralisée
 
@@ -159,7 +194,62 @@ n'est jamais atteint.
 | Lecture bornée (`fgets` + taille) | Débordement de tampon / ret2win (TP14, TP15)                                   |
 | Effacement du secret (`memset`)    | Lecture du secret en RAM (TP11–TP13 : Cheat Engine, dump mémoire, débogueur) |
 
-## ✨ Bonus
+## 🛡️ 4. ASLR, DEP et canaris de pile — rappel et comparaison avec la correction du code
+
+Les trois protections mémoire étudiées au TP15 ne corrigent **pas** le bug :
+elles rendent son **exploitation** plus difficile. Rappel de chacune, puis
+leurs avantages/inconvénients face à une simple correction du source.
+
+### 🐤 Canari de pile (stack canary / stack protector)
+
+Le compilateur insère une valeur sentinelle (le « canari ») entre les
+variables locales et l'adresse de retour sauvegardée. Avant que la fonction
+ne rende la main, il vérifie que cette valeur est intacte. Un débordement
+qui veut écraser l'adresse de retour écrase forcément le canari d'abord : la
+vérification échoue et le programme s'arrête (`*** stack smashing detected
+***`) **avant** le `ret`. C'est précisément ce qui a bloqué le ret2win
+contre `durci.exe` au TP15. Dans la décompilation de `securise.exe`, on le
+retrouve sous la forme `___stack_chk_guard` / `___stack_chk_fail`
+(section 1).
+
+### 🎲 ASLR (Address Space Layout Randomization)
+
+Le système charge le binaire, les bibliothèques et la pile à des adresses
+**aléatoires** à chaque exécution. L'adresse de `win()` codée en dur dans la
+charge (`0x00401648`) ne pointe alors plus au bon endroit : le saut part
+dans le vide et le programme plante au lieu d'exécuter `win()`. Limite :
+contournable si l'attaquant obtient une **fuite d'adresse** (information
+leak) révélant la base réelle, à partir de laquelle il recalcule la bonne
+valeur.
+
+### 🚫 DEP / NX (Data Execution Prevention)
+
+Les zones de données, dont la pile, sont marquées **non exécutables** : du
+code machine injecté sur la pile ne peut pas être exécuté. Sans objet contre
+*ce* ret2win précis — on ne saute pas vers du shellcode injecté, mais vers
+`win()`, une fonction légitime déjà marquée exécutable. DEP protège contre
+l'**injection de shellcode**, pas contre la **réutilisation de code
+existant** (ret2win, et plus généralement ROP).
+
+### ⚖️ Avantages / inconvénients face à la correction du code
+
+| Aspect | Protections (ASLR / DEP / canari) | Correction du code (TP18) |
+| --- | --- | --- |
+| Ce que ça fait | gêne ou bloque l'**exploitation** d'un bug | retire le **bug** lui-même |
+| Le bug | reste présent (plantage toujours possible) | disparaît à la racine |
+| Mise en place | quasi gratuite (options de compilation / OS), aucune relecture | relecture + modification du source, faillible |
+| Couverture | certaines classes d'attaques mémoire seulement | la faille précise visée |
+| Contournable ? | oui (ROP contre DEP, fuite d'adresse contre ASLR) | non, si le bug est réellement retiré |
+| Bugs non repérés | protègent quand même (filet de sécurité) | sans effet tant qu'on ne les a pas vus |
+| Fuite du secret en RAM (TP11–TP13) | **non couverte** | corrigée par le `memset` |
+
+**En résumé** : les protections sont un filet bon marché et automatique pour
+les bugs qu'on n'a pas vus, mais elles ne réparent rien et se contournent ;
+la correction du code retire le danger à la racine, mais dépend d'une revue
+humaine faillible et ne couvre que ce qu'on a identifié. Les deux sont
+complémentaires — développé dans la restitution.
+
+## ✨ Bonus (désormais obligatoire)
 
 En relisant `tp/securise.c` instruction par instruction (pas juste les deux TODO), deux points supplémentaires ont été corrigés :
 
@@ -168,13 +258,10 @@ En relisant `tp/securise.c` instruction par instruction (pas juste les deux TODO
 
 Ajout demandé par le bonus — **validation de longueur explicite** : si `fgets` n'a trouvé aucune fin de ligne alors que le tampon est totalement rempli, l'entrée dépassait `sizeof(buf)` et a été tronquée silencieusement. On le détecte, on vide le reste de la ligne dans `stdin` (pour ne pas polluer une lecture suivante), et on affiche un message d'erreur clair :
 
-**Vérifié réellement** (pas juste en théorie) — l'énoncé précise que la
-compilation n'est pas requise pour ce TP (`vulnerable.exe`/`securise.exe`
-sont fournis tout faits) ; ceci va donc au-delà du livrable demandé,
-uniquement pour prouver le comportement du Bonus faute de binaire fourni
-qui l'implémente : `securise.c` compilé avec `gcc` (`w64devkit`, GCC
-16.2.0) via `gcc securise.c -o securise_test.exe`, sans erreur ni warning,
-puis exécuté avec une entrée de plus de 63 caractères :
+**Vérifié sur le binaire compilé** (livrable demandé) : `securise.c` compilé
+avec `gcc` (`w64devkit`, GCC 16.2.0) via `gcc securise.c -o
+securise_test.exe`, sans erreur ni warning, puis exécuté avec une entrée de
+plus de 63 caractères :
 
 ![Message « entree trop longue » obtenu en exécutant le vrai binaire compilé](captures/bonus-trop-long.png)
 
