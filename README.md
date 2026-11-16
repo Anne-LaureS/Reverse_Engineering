@@ -64,7 +64,7 @@ Chaque dossier de TP contient son énoncé, un rapport (`RAPPORT.md` ou équival
 | ----------------------- | ------------------------------------------------------------------------------- |
 | Binaires natifs (Linux) | Ghidra, GDB, `objdump`, `strings`, `file`                                 |
 | Web côté client       | DevTools (Network/Sources), `curl`, `webcrack`, `wasm2wat`                |
-| Windows (VM isolée)    | Cheat Engine, System Informer, HxD, x64dbg/x32dbg, Ghidra, ScyllaHide                       |
+| Windows (VM isolée)    | Cheat Engine, System Informer, HxD, x64dbg/x32dbg, Ghidra, ScyllaHide, gcc (w64devkit) pour compiler le code durci du TP18 |
 | Scripts de preuve       | Python 3 (stdlib uniquement : `hmac`, `hashlib`, `struct`, `base64`...) |
 
 ## ⚠️ Précautions
