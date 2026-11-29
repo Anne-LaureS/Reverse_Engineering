@@ -20,17 +20,17 @@ Travaux pratiques du module **Reverse Engineering**
 Le risque traité (en rouge), les quatre terrains du module, ce qu'ils apportent. Une couleur par terrain.
 
 ```mermaid
-%%{init: {"flowchart":{"wrappingWidth":320}}}%%
+%%{init: {"themeVariables":{"fontSize":"13px"},"flowchart":{"wrappingWidth":320,"nodeSpacing":25,"rankSpacing":35}}}%%
 flowchart TB
   R["❓ Un binaire ou une page qu'on ne lit pas<br/>cache ses secrets et ses failles"]:::risk
-  N["🐧 Reverse_natif<br/>ELF Linux, analyse statique<br/>Ghidra, GDB, binutils"]:::nat
-  W["🌐 Reverse_web · TP07-10<br/>secret en dur, HMAC forgé,<br/>JS obfusqué, WebAssembly"]:::web
-  M["💻 Reverse_windows · TP11-14<br/>secret en RAM, dump mémoire,<br/>x64dbg, ret2win"]:::win
-  D["🛡️ Reverse_defense · TP15-18<br/>ASLR, canari, DEP face au même exploit,<br/>anti-debug neutralisé,<br/>code corrigé à la source et vérifié"]:::def
+  N["🐧 Reverse_natif<br/>ELF Linux, statique<br/>Ghidra, GDB"]:::nat
+  W["🌐 Reverse_web · TP07-10<br/>secret en dur, HMAC,<br/>JS obfusqué, WASM"]:::web
+  M["💻 Reverse_windows · TP11-14<br/>mémoire, x64dbg,<br/>ret2win"]:::win
+  D["🛡️ Reverse_defense · TP15-18<br/>ASLR, canari, DEP, anti-debug,<br/>code corrigé et vérifié"]:::def
   VM[("VM Windows isolée<br/>sans réseau sortant")]:::vm
   V["✅ Savoir comment un contrôle tombe,<br/>et le corriger là où il doit l'être"]:::value
   R --> N & W & M
-  M -- "même exploit,<br/>protections activées" --> D
+  M -- "même exploit,<br/>protégé" --> D
   VM -.- M
   VM -.- D
   N & W & D --> V
