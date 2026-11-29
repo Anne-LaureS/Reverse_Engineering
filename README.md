@@ -15,6 +15,34 @@ Travaux pratiques du module **Reverse Engineering**
 
 15 TP répartis sur quatre terrains : binaires natifs Linux (statique), applications web côté client (JS/WASM/HTTP), analyse mémoire/débogage live sur une VM Windows isolée, et protections mémoire/anti-debug/code sécurisé sur cette même VM.
 
+## 🗺️ En un coup d'œil
+
+Le risque traité (en rouge), les quatre terrains du module, ce qu'ils apportent. Une couleur par terrain.
+
+```mermaid
+%%{init: {"flowchart":{"wrappingWidth":320}}}%%
+flowchart TB
+  R["❓ Un binaire ou une page qu'on ne lit pas<br/>cache ses secrets et ses failles"]:::risk
+  N["🐧 Reverse_natif<br/>ELF Linux, analyse statique<br/>Ghidra, GDB, binutils"]:::nat
+  W["🌐 Reverse_web · TP07-10<br/>secret en dur, HMAC forgé,<br/>JS obfusqué, WebAssembly"]:::web
+  M["💻 Reverse_windows · TP11-14<br/>secret en RAM, dump mémoire,<br/>x64dbg, ret2win"]:::win
+  D["🛡️ Reverse_defense · TP15-18<br/>ASLR, canari, DEP face au même exploit,<br/>anti-debug neutralisé,<br/>code corrigé à la source et vérifié"]:::def
+  VM[("VM Windows isolée<br/>sans réseau sortant")]:::vm
+  V["✅ Savoir comment un contrôle tombe,<br/>et le corriger là où il doit l'être"]:::value
+  R --> N & W & M
+  M -- "même exploit,<br/>protections activées" --> D
+  VM -.- M
+  VM -.- D
+  N & W & D --> V
+  classDef risk fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
+  classDef value fill:#ffffff,stroke:#1f2328,stroke-width:2px,color:#1f2328
+  classDef vm fill:#ffffff,stroke:#8c959f,stroke-dasharray:4 3,color:#1f2328
+  classDef nat fill:#ccfbf1,stroke:#0d9488,stroke-width:2px,color:#1f2328
+  classDef web fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#1f2328
+  classDef win fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1f2328
+  classDef def fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#1f2328
+```
+
 ## 🎯 Objectifs
 
 - ✅ Désassembler et décompiler des binaires (ELF et PE, Ghidra/GDB/binutils)
